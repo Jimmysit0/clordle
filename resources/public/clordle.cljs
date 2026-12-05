@@ -1,5 +1,6 @@
 (ns clordle
-  (:require [clojure.string :as str]
+  (:require [clojure.edn :as edn]
+            [clojure.string :as str]
             [reagent.core :as r]
             [reagent.dom :as rdom]))
 
@@ -23,17 +24,18 @@
    [:enter "z" "x" "c" "v" "b" "n" "m" :backspace]])
 
 (def reasons
-  {:macro        "is a macro, not a function"
-   :special-form "is a special form, not a function"
-   :multimethod  "is a multimethod, not a function"
-   :value        "is a var, not a function"
-   :mismatch     "failed verification: clojuredocs and the JVM don't match :/"
-   :unresolved   "is on clojuredocs but couldn't be verified"})
+  {:macro                 "is a macro, not a function"
+   :special-form          "is a special form, not a function"
+   :multimethod           "is a multimethod, not a function"
+   :value                 "is a var, not a function"
+   :mismatch              "failed verification: clojuredocs and the JVM don't match :/"
+   :implementation-detail "is an implementation detail, not part of the public API"
+   :unresolved            "is on clojuredocs but couldn't be verified"})
 
 (def empty-stats {:played 0 :won 0 :streak 0 :max-streak 0 :distribution {}})
 
 (defn- stored [k]
-  (try (some-> (.getItem js/localStorage (str "clordle/" k)) read-string)
+  (try (some-> (.getItem js/localStorage (str "clordle/" k)) edn/read-string)
        (catch :default _ nil)))
 
 (defn- store! [k v]
@@ -452,7 +454,8 @@
      [:p "The dictionary comes from the " [:strong (:clojuredocs-vars summary)] " vars on clojuredocs.org. "
       "Only the " [:strong (:verified-functions summary)] " that are functions according to clojuredocs "
       [:em "and"] " the JVM count: not a macro or special form, and " [:code "(fn? f)"] " returns "
-      [:code "true"] ". Of the " (:letter-only-names summary) " names made only of letters, "
+      [:code "true"] ". Functions without a docstring are left out too, since clojuredocs marks them "
+      "as implementation details. Of the " (:letter-only-names summary) " names made only of letters, "
       "the most common length is " [:strong length] ", with " (get-in dict [:histogram length]) " functions."]
      [histogram dict]]))
 
@@ -607,7 +610,7 @@
                (if (.-ok resp)
                  (.text resp)
                  (throw (js/Error. (str "HTTP " (.-status resp)))))))
-      (.then (fn [text] (init! (read-string text))))
+      (.then (fn [text] (init! (edn/read-string text))))
       (.catch (fn [err] (swap! !state assoc :error (.-message err))))))
 
 (.addEventListener js/window "keydown" on-keydown)

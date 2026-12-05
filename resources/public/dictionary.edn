@@ -1,14 +1,15 @@
 {:source "https://clojuredocs.org/clojuredocs-export.json",
- :generated "2026-11-03T12:35:29.866548Z",
+ :generated "2026-12-05T18:23:57.107186Z",
  :clojure "1.12.6",
  :length 4,
- :histogram {1 1, 2 4, 3 42, 4 85, 5 69, 6 66, 7 47, 8 24, 9 16, 10 13, 11 6, 12 1, 13 1},
+ :histogram {1 1, 2 3, 3 41, 4 80, 5 56, 6 58, 7 47, 8 19, 9 15, 10 12, 11 5, 12 1, 13 1},
  :summary
  {:clojuredocs-vars 1572,
   :clojuredocs-functions 1225,
   :verified-functions 1221,
   :mismatches 9,
-  :letter-only-names 375},
+  :implementation-details 230,
+  :letter-only-names 339},
  :words
  [{:name "acos",
    :ns "clojure.math",
@@ -143,12 +144,6 @@
    :arglists ["set" "set key" "set key & ks"],
    :doc "disj[oin]. Returns a new set of the same (hashed/sorted) type, that\n  does not contain key(s).",
    :href "/clojure.core/disj"}
-  {:name "domc",
-   :ns "clojure.core.logic.fd",
-   :other-ns [],
-   :arglists ["x"],
-   :doc "",
-   :href "/clojure.core.logic.fd/domc"}
   {:name "down",
    :ns "clojure.zip",
    :other-ns [],
@@ -168,7 +163,6 @@
    :arglists ["loc f & args"],
    :doc "Replaces the node at this loc with the value of (f node args)",
    :href "/clojure.zip/edit"}
-  {:name "emit", :ns "clojure.xml", :other-ns [], :arglists ["x"], :doc "", :href "/clojure.xml/emit"}
   {:name "eval",
    :ns "clojure.core",
    :other-ns [],
@@ -201,12 +195,6 @@
    :arglists ["map key"],
    :doc "Returns the map entry for key, or nil if key not present.",
    :href "/clojure.core/find"}
-  {:name "fixc",
-   :ns "clojure.core.logic",
-   :other-ns [],
-   :arglists ["x f reifier" "x f runnable reifier"],
-   :doc "",
-   :href "/clojure.core.logic/fixc"}
   {:name "fnil",
    :ns "clojure.core",
    :other-ns [],
@@ -305,12 +293,6 @@
    :arglists ["x"],
    :doc "Coerce to long",
    :href "/clojure.core/long"}
-  {:name "lvar",
-   :ns "clojure.core.logic",
-   :other-ns [],
-   :arglists ["" "name" "name unique"],
-   :doc "",
-   :href "/clojure.core.logic/lvar"}
   {:name "main",
    :ns "clojure.main",
    :other-ns [],
@@ -405,7 +387,7 @@
    :href "/clojure.zip/prev"}
   {:name "quot",
    :ns "clojure.core",
-   :other-ns ["clojure.core.logic.fd"],
+   :other-ns [],
    :arglists ["num div"],
    :doc "quot[ient] of dividing numerator by denominator.",
    :href "/clojure.core/quot"}
@@ -462,12 +444,6 @@
    :doc
    "Dispatch an action to an agent. Returns the agent immediately.\n  Subsequently, in a thread from a thread pool, the state of the agent\n  will be set to the value of:\n\n  (apply action-fn state-of-agent args)",
    :href "/clojure.core/send"}
-  {:name "seqc",
-   :ns "clojure.core.logic",
-   :other-ns [],
-   :arglists ["v"],
-   :doc "",
-   :href "/clojure.core.logic/seqc"}
   {:name "sinh",
    :ns "clojure.math",
    :other-ns [],
@@ -568,12 +544,17 @@
   "case" :macro,
   "cond" :macro,
   "defn" :macro,
+  "domc" :implementation-detail,
   "doto" :macro,
+  "emit" :implementation-detail,
   "fdef" :macro,
+  "fixc" :implementation-detail,
   "loop" :macro,
+  "lvar" :implementation-detail,
   "pair" :mismatch,
   "pool" :value,
   "pred" :macro,
+  "seqc" :implementation-detail,
   "spec" :macro,
   "sync" :macro,
   "time" :macro,

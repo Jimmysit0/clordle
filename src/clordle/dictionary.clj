@@ -1,4 +1,4 @@
-(ns clordle.dictionary 
+(ns clordle.dictionary
   (:require [clojure.data.json :as json]
             [clojure.java.io :as io]
             [clojure.pprint :as pp]
@@ -27,18 +27,18 @@
       (throw (ex-info (str "clojuredocs answered HTTP " (.statusCode response)) {:url url})))
     (.body response)))
 
-(defn read-export 
+(defn read-export
   [source]
   (let [text (if (re-find #"^https?://" source) (fetch source) (slurp source))]
     (:vars (json/read-str text :key-fn keyword))))
 
-(defn- resolve-var 
+(defn- resolve-var
   [ns-name var-name]
   (binding [*err* (StringWriter.)]
     (try (requiring-resolve (symbol ns-name var-name))
          (catch Throwable _ nil))))
 
-(defn runtime-kind 
+(defn runtime-kind
   [ns-name var-name]
   (if (and (= ns-name "clojure.core") (special-symbol? (symbol var-name)))
     :special-form
@@ -56,24 +56,25 @@
            :function? (and (= type "function") (= kind :function))
            :mismatch? (not= (= type "function") (= kind :function)))))
 
+(defn implementation-detail?
+  "clojuredocs flags every var without a docstring as an implementation detail"
+  [v]
+  (str/blank? (:doc v)))
 
 (def letters-only? (partial re-matches #"[a-z]+"))
 
-(defn- primary 
+(defn- primary
   [vs]
   (or (first (filter #(= "clojure.core" (:ns %)) vs))
       (first (sort-by :ns vs))))
 
 (defn- entry [[word vs]]
-  (let [p   (primary vs)
-        doc (str/trim (or (not-empty (:doc p))
-                          (some-> (resolve-var (:ns p) word) meta :doc)
-                          ""))]
+  (let [p (primary vs)]
     {:name     word
      :ns       (:ns p)
      :other-ns (vec (sort (disj (set (map :ns vs)) (:ns p))))
      :arglists (vec (:arglists p))
-     :doc      doc
+     :doc      (str/trim (:doc p))
      :href     (:href p)}))
 
 (defn histogram [words]
@@ -92,6 +93,7 @@
           (kinds :macro)        :macro
           (kinds :multimethod)  :multimethod
           (some :mismatch? vs)  :mismatch
+          (some :function? vs)  :implementation-detail
           (kinds :value)        :value
           :else                 :unresolved)))
 
@@ -113,8 +115,9 @@
         _             (println (format "  verifying each one on Clojure %s..." (clojure-version)))
         verified      (mapv verify vars)
         functions     (filter :function? verified)
+        public        (remove implementation-detail? functions)
         mismatches    (filter :mismatch? verified)
-        by-name       (group-by :name (filter (comp letters-only? :name) functions))
+        by-name       (group-by :name (filter (comp letters-only? :name) public))
         hist          (histogram (keys by-name))
         length        (winning-length hist)
         words         (->> by-name
@@ -129,11 +132,12 @@
                            (group-by :name)
                            (map (fn [[n vs]] [n (reason vs)]))
                            (into (sorted-map)))
-        summary       {:clojuredocs-vars      (count vars)
-                       :clojuredocs-functions (count (filter #(= "function" (:type %)) vars))
-                       :verified-functions    (count functions)
-                       :mismatches            (count mismatches)
-                       :letter-only-names     (count by-name)}]
+        summary       {:clojuredocs-vars       (count vars)
+                       :clojuredocs-functions  (count (filter #(= "function" (:type %)) vars))
+                       :verified-functions     (count functions)
+                       :mismatches             (count mismatches)
+                       :implementation-details (- (count functions) (count public))
+                       :letter-only-names      (count by-name)}]
     (println (format "  clojuredocs says \"function\": %d, confirmed by the JVM: %d"
                      (:clojuredocs-functions summary) (:verified-functions summary)))
     (when (seq mismatches)
@@ -141,6 +145,8 @@
       (doseq [{:keys [type runtime] :as v} (sort-by (juxt :ns :name) mismatches)]
         (println (format "      %-45s clojuredocs: %-9s JVM: %s"
                          (str (:ns v) "/" (:name v)) type (name runtime)))))
+    (println (format "  %d dropped as implementation details (no docstring on clojuredocs)"
+                     (:implementation-details summary)))
     (println (format "  %d unique function names made only of letters" (count by-name)))
     (print-histogram hist length)
     (let [dict {:source        export-url
@@ -151,7 +157,7 @@
                 :summary       summary
                 :words         words
                 :non-functions non-functions}]
-      (with-open [w (io/writer output-path)] 
+      (with-open [w (io/writer output-path)]
         (binding [*print-namespace-maps* false
                   pp/*print-right-margin* 110]
           (pp/pprint dict w)))
